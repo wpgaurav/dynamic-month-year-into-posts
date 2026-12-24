@@ -114,10 +114,22 @@ final class DateEngine {
 	 * @return int
 	 */
 	public function calendar_days( DateTimeInterface $from, DateTimeInterface $to ): int {
-		$start = ( new DateTimeImmutable( '@' . $from->getTimestamp() ) )->setTimezone( $this->timezone() )->setTime( 0, 0, 0 );
-		$end   = ( new DateTimeImmutable( '@' . $to->getTimestamp() ) )->setTimezone( $this->timezone() )->setTime( 0, 0, 0 );
+		return (int) $this->calendar_date( $from )->diff( $this->calendar_date( $to ) )->format( '%r%a' );
+	}
 
-		return (int) $start->diff( $end )->format( '%r%a' );
+	/**
+	 * Reduce an instant to its site-local calendar date, expressed in UTC.
+	 *
+	 * Some timezones change their clocks at midnight, so a local day can start at
+	 * 01:00. Comparing UTC calendar dates keeps those days a full day long.
+	 *
+	 * @param DateTimeInterface $date Date.
+	 * @return DateTimeImmutable
+	 */
+	private function calendar_date( DateTimeInterface $date ): DateTimeImmutable {
+		$local = ( new DateTimeImmutable( '@' . $date->getTimestamp() ) )->setTimezone( $this->timezone() );
+
+		return new DateTimeImmutable( $local->format( 'Y-m-d' ), new DateTimeZone( 'UTC' ) );
 	}
 
 	/**
@@ -134,7 +146,7 @@ final class DateEngine {
 			return null;
 		}
 
-		return $birth->diff( $today );
+		return $this->calendar_date( $birth )->diff( $this->calendar_date( $today ) );
 	}
 
 	/**
@@ -239,6 +251,20 @@ final class DateEngine {
 		}
 
 		return null;
+	}
+
+	/**
+	 * Find the next date of a named annual event, including today.
+	 *
+	 * @param string $event Event name.
+	 * @return DateTimeImmutable|null
+	 */
+	public function next_event_date( string $event ): ?DateTimeImmutable {
+		$today = $this->today();
+		$year  = (int) $today->format( 'Y' );
+		$date  = $this->event_date( $event, $year );
+
+		return null !== $date && $date < $today ? $this->event_date( $event, $year + 1 ) : $date;
 	}
 
 	/**

@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [ master, main ]
 
+permissions:
+  contents: read
+
 jobs:
   phpcs:
     name: PHP Coding Standards
@@ -126,8 +129,11 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
+      # npm packages here are build tools only. None of them ship with the plugin, so
+      # an advisory is reported but does not stop the tests and the build.
       - name: Audit npm dependencies
         run: npm audit --audit-level=moderate
+        continue-on-error: true
 
       - name: Run JavaScript unit tests
         run: npm run test:js -- --runInBand
@@ -165,9 +171,86 @@ jobs:
       - name: Run Stylelint
         run: npm run lint:css
 
+  phpunit-integration:
+    name: PHPUnit Integration (WordPress 7.1)
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: wordpress_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Checkout WordPress
+        uses: actions/checkout@v4
+        with:
+          repository: WordPress/WordPress
+          ref: '7.1'
+          path: .wp-core
+          persist-credentials: false
+
+      - name: Checkout WordPress test library
+        uses: actions/checkout@v4
+        with:
+          repository: WordPress/wordpress-develop
+          ref: '7.1'
+          path: .wp-develop
+          sparse-checkout: tests/phpunit
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mysqli
+
+      - name: Install Composer dependencies
+        run: composer install --no-progress --prefer-dist --optimize-autoloader
+
+      - name: Configure the test library
+        run: |
+          cat > .wp-develop/tests/phpunit/wp-tests-config.php <<PHP
+          <?php
+          define( 'ABSPATH', '${GITHUB_WORKSPACE}/.wp-core/' );
+          define( 'DB_NAME', 'wordpress_test' );
+          define( 'DB_USER', 'root' );
+          define( 'DB_PASSWORD', 'root' );
+          define( 'DB_HOST', '127.0.0.1' );
+          define( 'DB_CHARSET', 'utf8mb4' );
+          define( 'DB_COLLATE', '' );
+          define( 'WP_TESTS_DOMAIN', 'example.org' );
+          define( 'WP_TESTS_EMAIL', 'admin@example.org' );
+          define( 'WP_TESTS_TITLE', 'Test Blog' );
+          define( 'WP_PHP_BINARY', 'php' );
+          define( 'WP_DEBUG', true );
+          \$table_prefix = 'wptests_';
+          PHP
+
+      - name: Run integration tests
+        env:
+          WP_TESTS_DIR: ${{ github.workspace }}/.wp-develop/tests/phpunit
+        run: composer test:integration
+
   wordpress-smoke:
     name: WordPress ${{ matrix.wordpress }} Runtime
     runs-on: ubuntu-latest
+    env:
+      # Always run the official package. A plain `npx wp-env` installs an unrelated
+      # package from npm when @wordpress/env is not a local dependency.
+      WP_ENV: '@wordpress/env@12.4.1'
     strategy:
       fail-fast: false
       matrix:
@@ -182,15 +265,13 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          cache: 'npm'
-
-      - name: Install npm dependencies
-        run: npm ci
+          node-version: '22'
 
       - name: Configure wp-env
         env:
@@ -200,57 +281,25 @@ jobs:
             '{core: $core, phpVersion: "8.2", plugins: ["."]}' > .wp-env.json
 
       - name: Start WordPress
-        run: npx wp-env start
+        run: npx --yes "$WP_ENV" start
+
+      - name: Confirm WordPress is really running
+        run: |
+          npx --yes "$WP_ENV" run cli wp core version | tee wp-version.txt
+          grep -qE '^${{ matrix.wordpress }}' wp-version.txt
 
       - name: Exercise plugin runtime
         run: |
-          npx wp-env run cli wp plugin activate dynamic-month-year-into-posts
-          npx wp-env run cli wp dmyip test
-          npx wp-env run cli wp dmyip shortcode "[year]"
-          npx wp-env run cli wp dmyip shortcode "[age date='1990-05-15' format='ym']"
-          npx wp-env run cli wp dmyip shortcode daysuntil --date=2027-01-01
-          npx wp-env run cli wp eval '
-            $rendered = do_shortcode("[year]|[month]|[blackfriday]");
-            if (substr_count($rendered, "|") !== 2) {
-              WP_CLI::error("Unexpected shortcode output");
-            }
-            foreach (["dynamic_date", "nextoccurrence", "daysuntilnext", "occurrenceyear"] as $unexpected) {
-              if (shortcode_exists($unexpected)) {
-                WP_CLI::error("Unexpected public shortcode: " . $unexpected);
-              }
-            }
-            if (!WP_Block_Type_Registry::get_instance()->is_registered("dmyip/countdown")) {
-              WP_CLI::error("Countdown block was not registered");
-            }
-            foreach (["dynamic-date", "countdown", "published-date", "modified-date"] as $block_name) {
-              if (!WP_Block_Type_Registry::get_instance()->is_registered("dmyip/" . $block_name)) {
-                WP_CLI::error("Block was not registered: " . $block_name);
-              }
-            }
-            $blocks = parse_blocks("<!-- wp:dmyip/countdown {\"targetDate\":\"2000-01-01\",\"recurring\":true} /-->");
-            $countdown = render_block($blocks[0]);
-            if (!preg_match("/>\\d+ days<\\/span>/", $countdown)) {
-              WP_CLI::error("Countdown server fallback is empty");
-            }
-            $invalid = parse_blocks("<!-- wp:dmyip/countdown {\"targetDate\":\"not-a-date\"} /-->");
-            if ("" !== render_block($invalid[0])) {
-              WP_CLI::error("Invalid countdown should render no output");
-            }
-            $clock = static function () {
-              return new DateTimeImmutable("2026-07-20 08:00:00", new DateTimeZone("UTC"));
-            };
-            add_filter("dmyip_current_datetime", $clock);
-            $renderer = new DMYIP\Date\DateRenderer();
-            if ("589" !== $renderer->render("daysuntilnext", ["date" => "02-29"])) {
-              WP_CLI::error("Leap-day recurrence mismatch");
-            }
-            remove_filter("dmyip_current_datetime", $clock);
-            WP_CLI::success($rendered);
-          '
+          npx --yes "$WP_ENV" run cli wp plugin activate dynamic-month-year-into-posts
+          npx --yes "$WP_ENV" run cli wp dmyip test
+          npx --yes "$WP_ENV" run cli wp dmyip shortcode "[year]"
+          npx --yes "$WP_ENV" run cli wp dmyip shortcode "[age date='1990-05-15' format='ym']"
+          npx --yes "$WP_ENV" run cli wp dmyip shortcode daysuntil --date=2027-01-01
+          npx --yes "$WP_ENV" run cli wp eval-file wp-content/plugins/dynamic-month-year-into-posts/tests/runtime-check.php
 
       - name: Stop WordPress
         if: always()
-        run: npx wp-env stop
+        run: npx --yes "$WP_ENV" stop
 
   release-check:
     name: Release Package Check

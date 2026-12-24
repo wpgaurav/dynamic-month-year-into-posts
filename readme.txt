@@ -4,7 +4,7 @@ Donate link: https://gauravtiwari.org/donate/
 Tags: dynamic content, shortcode, seo, dates, year
 Requires at least: 6.5
 Tested up to: 7.1
-Stable tag: 1.8.1
+Stable tag: 1.9.0
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -54,6 +54,8 @@ Four dedicated blocks for the Block Editor:
 * Count days until or since any date
 * Auto-updates without page reload, even when the page HTML is cached
 * Repeat the countdown annually
+* Optional hours and minutes
+* Show a message or hide the countdown when the date arrives
 * Customizable label text
 * Correct singular and plural day labels
 * Typography and color styling
@@ -110,11 +112,12 @@ Note: Since August 2021, Google has started showing h1 titles in search results,
 ### More features
 
 * Full Rank Math OpenGraph Support.
-* Full Schema and OpenGraph support in YoastSEO.
+* Schema, OpenGraph, X/Twitter and breadcrumb support in YoastSEO.
+* X/Twitter and OpenGraph support in SEOPress and SureRank.
 * Multiple Langauge (WPML) Support: Shortcode renders your site's defined language.
 * Contextual Related Posts Support.
 * Jetpack Related Posts Support.
-* Totally native. Doesn't write anything to the database.
+* Totally native. Doesn't write anything to the database unless you turn on the optional cache refresh.
 * No configuration required.
 * The Live Countdown corrects cached day counts in the browser.
 
@@ -124,7 +127,7 @@ Just install the plugin (see Installation tab) and activate it. Add [year] to re
 
 As the months & years change, these shortcodes get updated into the content and title automatically on the shortcode locations.
 
-Zero bloat. Editor assets load only in the editor, and frontend JavaScript loads only for the Live Countdown block. Shortcode rendering makes no plugin database queries. Ordinary shortcodes are server-rendered, so configure your page cache to expire or purge when a cached year, month, date or age should change.
+Zero bloat. Editor assets load only in the editor, and frontend JavaScript loads only for the Live Countdown block. Shortcode rendering makes no plugin database queries. Ordinary shortcodes are server-rendered, so configure your page cache to expire or purge when a cached year, month, date or age should change, or turn on the optional cache refresh (see the FAQ).
 
 Also, Dynamic Month & Year into Posts is a totally free plugin. There are no upsells and will never be.
 
@@ -197,7 +200,25 @@ Disable only title processing:
 	} );
 	```
 
-Available keys: `the_title`, `single_post_title`, `wp_title`, `the_excerpt`, `get_the_excerpt`, `get_the_archive_title`. All default to `true`.
+Available keys: `the_title`, `single_post_title`, `wp_title`, `the_excerpt`, `get_the_excerpt`, `get_the_archive_title`, `single_term_title`, `term_description`. All default to `true`.
+
+= How do I stop cached pages from showing an old month or year? =
+Turn on the optional cache refresh. It is off by default. This clears the page cache on the first day of each month:
+
+	```
+	add_filter( 'dmyip_cache_refresh', function () {
+	    return 'month'; // Use 'day' if you show daily dates or day counts.
+	} );
+	```
+
+It supports WP Rocket, LiteSpeed Cache, W3 Total Cache, WP Super Cache, WP Fastest Cache, Cache Enabler, Breeze, SiteGround Speed Optimizer and Nginx Helper. For any other cache, use the `dmyip_cache_refreshed` action, which runs right after.
+
+= What happens to the URL when a title contains a shortcode? =
+When WordPress creates the slug, shortcode names are left out. "Best laptops [year]" becomes `best-laptops`. Existing slugs and slugs you type yourself never change. To turn this off:
+
+	```
+	add_filter( 'dmyip_clean_slugs', '__return_false' );
+	```
 
 == Installation ==
 
@@ -214,6 +235,25 @@ Available keys: `the_title`, `single_post_title`, `wp_title`, `the_excerpt`, `ge
 
 
 == Changelog ==
+
+= 1.9.0 =
+* New: Live Countdown can show hours and minutes, and can show a message or hide itself when the date arrives.
+* New: Next Black Friday and Next Cyber Monday date types in the Dynamic Date block, REST API and Block Bindings. They move to next year once the date passes.
+* New: Month offset in the Dynamic Date block, and more Block Bindings presets.
+* New: Optional page-cache refresh when the month or day changes. Off by default, see the FAQ.
+* New: SureRank support, X/Twitter tags and breadcrumbs for Yoast SEO, and social tags for SEOPress.
+* Changed: New posts get slugs without shortcode names, so "Best laptops [year]" becomes `best-laptops`. Existing slugs do not change.
+* Changed: The REST API needs a `post_id` for the `published` and `modified` types.
+* Fixed: Next Month and Previous Month showed the current month in the Dynamic Date block, REST API and WP-CLI.
+* Fixed: Saving a classic menu froze the year in the menu label. Labels that are already frozen need to be cleared once.
+* Fixed: Rank Math X/Twitter titles and descriptions showed the shortcode instead of its value.
+* Fixed: Changing the date type of a Dynamic Date block left hidden settings active.
+* Fixed: `[datepublished]` and `[datemodified]` in a title now use the post the title belongs to.
+* Fixed: Day counts and ages were one day short in timezones that change their clocks at midnight.
+* Fixed: Shortcodes in category, tag and term titles and descriptions now render without an SEO plugin.
+* Fixed: Block previews respect custom date formats, show spacing once, and explain missing settings.
+* Fixed: The shortcode highlight is visible in the editor again.
+* Fixed: Live Countdown labels use the right plural in languages with more than two plural forms.
 
 = 1.8.1 =
 * Fixed: Recurring February 29 countdowns now produce the same valid leap-day result in PHP and the browser.

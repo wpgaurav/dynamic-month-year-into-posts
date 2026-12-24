@@ -45,13 +45,16 @@ class BlockBindings {
 			[
 				'label'              => __( 'Dynamic Date', 'dynamic-month-year-into-posts' ),
 				'get_value_callback' => [ $this, 'get_binding_value' ],
-				'uses_context'       => [ 'postId' ],
+				'uses_context'       => [ 'postId', 'postType' ],
 			]
 		);
 	}
 
 	/**
 	 * Get the binding value.
+	 *
+	 * Returns null when there is nothing to show, so WordPress keeps the text that
+	 * is already in the block.
 	 *
 	 * @param array<string, mixed> $source_args Source arguments.
 	 * @param object               $block_instance Block instance.
@@ -64,6 +67,8 @@ class BlockBindings {
 		$type    = isset( $source_args['type'] ) ? sanitize_key( (string) $source_args['type'] ) : 'year';
 		$post_id = isset( $block_instance->context['postId'] ) ? (int) $block_instance->context['postId'] : 0;
 
-		return ( new DateRenderer() )->render( $type, $source_args, $post_id );
+		$value = ( new DateRenderer() )->render( $type, $source_args, $post_id );
+
+		return '' === $value ? null : $value;
 	}
 }

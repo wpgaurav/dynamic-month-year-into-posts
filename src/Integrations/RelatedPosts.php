@@ -27,6 +27,6 @@ class RelatedPosts {
 	 */
 	public function register(): void {
 		// Contextual Related Posts.
-		add_filter( 'crp_title', [ Registry::class, 'render' ] );
+		add_filter( 'crp_title', [ Registry::class, 'render_for_post' ], 10, 2 );
 	}
 }

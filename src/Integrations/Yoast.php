@@ -30,19 +30,14 @@ class Yoast {
 		add_filter( 'wpseo_metadesc', [ Registry::class, 'render' ] );
 		add_filter( 'wpseo_opengraph_title', [ Registry::class, 'render' ] );
 		add_filter( 'wpseo_opengraph_desc', [ Registry::class, 'render' ] );
-		add_filter( 'wpseo_schema_webpage', [ $this, 'process_schema_webpage' ] );
-	}
+		add_filter( 'wpseo_twitter_title', [ Registry::class, 'render' ] );
+		add_filter( 'wpseo_twitter_description', [ Registry::class, 'render' ] );
 
-	/**
-	 * Process schema webpage data.
-	 *
-	 * @param array<string, mixed> $data Schema data.
-	 * @return array<string, mixed>
-	 */
-	public function process_schema_webpage( array $data ): array {
-		if ( isset( $data['name'] ) && is_string( $data['name'] ) ) {
-			$data['name'] = Registry::render( $data['name'] );
-		}
-		return $data;
+		// Breadcrumbs use raw post titles that Yoast stores in its own table.
+		add_filter( 'wpseo_breadcrumb_links', [ Registry::class, 'render_deep' ] );
+
+		// Schema.
+		add_filter( 'wpseo_schema_webpage', [ Registry::class, 'render_deep' ] );
+		add_filter( 'wpseo_schema_article', [ Registry::class, 'render_deep' ] );
 	}
 }

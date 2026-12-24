@@ -1,6 +1,6 @@
 {
 	"name": "dynamic-month-year-into-posts",
-	"version": "1.8.1",
+	"version": "1.9.0",
 	"description": "Insert dynamic year, month, dates into content and meta using shortcodes and blocks.",
 	"author": "Gaurav Tiwari",
 	"license": "GPL-3.0-or-later",
@@ -20,6 +20,7 @@
 		"@wordpress/blocks": "15.26.0",
 		"@wordpress/components": "39.0.0",
 		"@wordpress/core-data": "7.53.0",
+		"@wordpress/date": "5.53.0",
 		"@wordpress/element": "8.5.0",
 		"@wordpress/i18n": "6.26.0",
 		"@wordpress/icons": "15.4.0",
@@ -39,6 +40,7 @@
 				"@wordpress/blocks",
 				"@wordpress/components",
 				"@wordpress/core-data",
+				"@wordpress/date",
 				"@wordpress/element",
 				"@wordpress/i18n",
 				"@wordpress/icons",

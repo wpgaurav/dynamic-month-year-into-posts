@@ -29,7 +29,7 @@ class CoreFilters {
 		// Always register — not context-sensitive.
 		add_filter( 'strip_shortcodes_tagnames', [ $this, 'preserve_shortcodes' ] );
 		add_filter(
-			'plugin_action_links_dynamic-month-year-into-posts/dynamic-month-year-into-posts.php',
+			'plugin_action_links_' . plugin_basename( DMYIP_PLUGIN_FILE ),
 			[ $this, 'add_action_links' ]
 		);
 	}
@@ -51,6 +51,8 @@ class CoreFilters {
 				'the_excerpt'           => true,
 				'get_the_excerpt'       => true,
 				'get_the_archive_title' => true,
+				'single_term_title'     => true,
+				'term_description'      => true,
 			]
 		);
 
@@ -59,10 +61,10 @@ class CoreFilters {
 		}
 
 		if ( ! empty( $enabled_filters['the_title'] ) ) {
-			add_filter( 'the_title', [ Registry::class, 'render' ] );
+			add_filter( 'the_title', [ Registry::class, 'render_for_post' ], 10, 2 );
 		}
 		if ( ! empty( $enabled_filters['single_post_title'] ) ) {
-			add_filter( 'single_post_title', [ Registry::class, 'render' ] );
+			add_filter( 'single_post_title', [ Registry::class, 'render_for_post' ], 10, 2 );
 		}
 		if ( ! empty( $enabled_filters['wp_title'] ) ) {
 			add_filter( 'wp_title', [ Registry::class, 'render' ] );
@@ -71,21 +73,19 @@ class CoreFilters {
 			add_filter( 'the_excerpt', [ Registry::class, 'render' ] );
 		}
 		if ( ! empty( $enabled_filters['get_the_excerpt'] ) ) {
-			add_filter( 'get_the_excerpt', [ $this, 'render_shortcodes_in_excerpt' ] );
+			add_filter( 'get_the_excerpt', [ Registry::class, 'render_for_post' ], 10, 2 );
 		}
 		if ( ! empty( $enabled_filters['get_the_archive_title'] ) ) {
 			add_filter( 'get_the_archive_title', [ $this, 'archive_title_shortcodes' ] );
 		}
-	}
-
-	/**
-	 * Render shortcodes in excerpt.
-	 *
-	 * @param string $excerpt The excerpt.
-	 * @return string
-	 */
-	public function render_shortcodes_in_excerpt( string $excerpt ): string {
-		return (string) Registry::render( $excerpt );
+		if ( ! empty( $enabled_filters['single_term_title'] ) ) {
+			add_filter( 'single_cat_title', [ Registry::class, 'render' ] );
+			add_filter( 'single_tag_title', [ Registry::class, 'render' ] );
+			add_filter( 'single_term_title', [ Registry::class, 'render' ] );
+		}
+		if ( ! empty( $enabled_filters['term_description'] ) ) {
+			add_filter( 'term_description', [ Registry::class, 'render' ] );
+		}
 	}
 
 	/**
@@ -101,14 +101,11 @@ class CoreFilters {
 	/**
 	 * Enable shortcodes in archive titles.
 	 *
-	 * @param string $title Archive title.
-	 * @return string
+	 * @param mixed $title Archive title.
+	 * @return mixed
 	 */
-	public function archive_title_shortcodes( string $title ): string {
-		if ( is_archive() ) {
-			return (string) Registry::render( $title );
-		}
-		return $title;
+	public function archive_title_shortcodes( $title ) {
+		return is_archive() ? Registry::render( $title ) : $title;
 	}
 
 	/**

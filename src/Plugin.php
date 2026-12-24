@@ -19,7 +19,7 @@ final class Plugin {
 	/**
 	 * Plugin version.
 	 */
-	public const VERSION = '1.8.1';
+	public const VERSION = '1.9.0';
 
 	/**
 	 * Plugin instance.
@@ -72,6 +72,8 @@ final class Plugin {
 	 */
 	public function init(): void {
 		$this->register_shortcodes();
+		$this->register_content();
+		$this->register_cache_refresh();
 		$this->register_integrations();
 		$this->register_block_editor();
 		$this->register_rest_api();
@@ -99,6 +101,25 @@ final class Plugin {
 	}
 
 	/**
+	 * Register menu label and slug handling for titles with shortcodes.
+	 *
+	 * @return void
+	 */
+	private function register_content(): void {
+		( new Content\MenuLabels() )->register();
+		( new Content\Slugs() )->register();
+	}
+
+	/**
+	 * Register the optional page-cache refresh.
+	 *
+	 * @return void
+	 */
+	private function register_cache_refresh(): void {
+		( new Cache\DailyRefresh() )->register();
+	}
+
+	/**
 	 * Register SEO plugin integrations.
 	 *
 	 * @return void
@@ -107,6 +128,7 @@ final class Plugin {
 		( new Integrations\RankMath() )->register();
 		( new Integrations\Yoast() )->register();
 		( new Integrations\SEOPress() )->register();
+		( new Integrations\SureRank() )->register();
 		( new Integrations\Elementor() )->register();
 		( new Integrations\Bricks() )->register();
 		( new Integrations\RelatedPosts() )->register();

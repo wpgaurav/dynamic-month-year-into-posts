@@ -146,6 +146,10 @@ final class DateRenderer {
 			case 'cybermonday':
 				$event_date = $this->engine->event_date( $type, (int) $now->format( 'Y' ) );
 				return null === $event_date ? '' : $this->engine->format( $event_date, $this->string_arg( $args, 'format', 'F j' ) );
+			case 'next_blackfriday':
+			case 'next_cybermonday':
+				$event_date = $this->engine->next_event_date( substr( $type, 5 ) );
+				return null === $event_date ? '' : $this->engine->format( $event_date, $this->string_arg( $args, 'format', 'F j, Y' ) );
 			case 'daysuntil':
 				return $this->render_day_difference( $args, true );
 			case 'dayssince':
@@ -173,6 +177,9 @@ final class DateRenderer {
 	/**
 	 * Format a month-based value with optional cutoff rollover.
 	 *
+	 * Blocks, REST and WP-CLI always send an offset, so zero means "not set" and
+	 * keeps the built-in offset of the next and previous month types.
+	 *
 	 * @param DateTimeImmutable   $now            Current date.
 	 * @param array<string,mixed> $args           Arguments.
 	 * @param string              $format         Date format.
@@ -180,7 +187,8 @@ final class DateRenderer {
 	 * @return string
 	 */
 	private function format_month( DateTimeImmutable $now, array $args, string $format, int $default_offset = 0 ): string {
-		$offset       = $this->integer_arg( $args, 'offset', $default_offset );
+		$offset       = $this->integer_arg( $args, 'offset' );
+		$offset       = 0 === $offset ? $default_offset : $offset;
 		$rollover_day = max( 0, min( 31, $this->integer_arg( $args, 'rollover_day', $this->integer_arg( $args, 'rolloverDay' ) ) ) );
 
 		if ( $rollover_day > 0 && (int) $now->format( 'j' ) >= $rollover_day ) {
@@ -205,7 +213,7 @@ final class DateRenderer {
 	 * @return string
 	 */
 	private function render_post_date( int $post_id, string $field, array $args ): string {
-		$post_id = $post_id > 0 ? $post_id : (int) get_the_ID();
+		$post_id = $post_id > 0 ? $post_id : PostContext::current();
 
 		if ( $post_id <= 0 ) {
 			return '';

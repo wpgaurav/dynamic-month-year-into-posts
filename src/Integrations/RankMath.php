@@ -36,31 +36,10 @@ class RankMath {
 		// Open Graph.
 		add_filter( 'rank_math/opengraph/facebook/og_title', [ Registry::class, 'render' ] );
 		add_filter( 'rank_math/opengraph/facebook/og_description', [ Registry::class, 'render' ] );
-		add_filter( 'rank_math/opengraph/twitter/title', [ Registry::class, 'render' ] );
-		add_filter( 'rank_math/opengraph/twitter/description', [ Registry::class, 'render' ] );
+		add_filter( 'rank_math/opengraph/twitter/twitter_title', [ Registry::class, 'render' ] );
+		add_filter( 'rank_math/opengraph/twitter/twitter_description', [ Registry::class, 'render' ] );
 
 		// JSON-LD Schema.
-		add_filter( 'rank_math/json_ld', [ $this, 'process_json_ld' ], PHP_INT_MAX, 2 );
-	}
-
-	/**
-	 * Process shortcodes in JSON-LD data recursively.
-	 *
-	 * @param array<string, mixed> $data    JSON-LD data.
-	 * @param mixed                $context Context.
-	 * @return array<string, mixed>
-	 */
-	public function process_json_ld( array $data, $context ): array {
-		unset( $context );
-
-		array_walk_recursive(
-			$data,
-			function ( &$value ) {
-				if ( is_string( $value ) ) {
-					$value = Registry::render( $value );
-				}
-			}
-		);
-		return $data;
+		add_filter( 'rank_math/json_ld', [ Registry::class, 'render_deep' ], PHP_INT_MAX );
 	}
 }

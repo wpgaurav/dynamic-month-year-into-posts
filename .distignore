@@ -37,11 +37,16 @@ Thumbs.db
 
 # Claude Code
 CLAUDE.md
+AGENTS.md
 PLAN.md
 .claude/
 
 # Temp
 tmp/
+
+# Local working files
+__work/
+.wp-env.json
 
 # Asset source (compiled to build/)
 src/*.js

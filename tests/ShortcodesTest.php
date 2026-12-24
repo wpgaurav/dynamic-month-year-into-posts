@@ -18,6 +18,7 @@ use DMYIP\Shortcodes\Countdown;
 use DMYIP\Shortcodes\Season;
 use DMYIP\Shortcodes\Registry;
 use DMYIP\REST\DatesEndpoint;
+use DMYIP\Date\Countdown as CountdownState;
 use DMYIP\Date\DateRenderer;
 use DateTimeImmutable;
 use DateTimeZone;
@@ -583,5 +584,140 @@ class ShortcodesTest extends TestCase {
 		} finally {
 			remove_filter( 'dmyip_current_datetime', $clock );
 		}
+	}
+
+	/**
+	 * Run a callback at a fixed site time.
+	 *
+	 * @param string   $now      Date and time.
+	 * @param string   $timezone Site timezone.
+	 * @param callable $callback Callback.
+	 */
+	private function with_clock( string $now, string $timezone, callable $callback ): void {
+		$original_timezone = get_option( 'timezone_string' );
+		$clock             = static function () use ( $now, $timezone ): DateTimeImmutable {
+			return new DateTimeImmutable( $now, new DateTimeZone( $timezone ) );
+		};
+
+		update_option( 'timezone_string', $timezone );
+		add_filter( 'dmyip_current_datetime', $clock );
+
+		try {
+			$callback( new DateRenderer() );
+		} finally {
+			remove_filter( 'dmyip_current_datetime', $clock );
+			update_option( 'timezone_string', $original_timezone );
+		}
+	}
+
+	/**
+	 * A zero offset keeps the built-in offset of next and previous months.
+	 */
+	public function test_zero_offset_keeps_next_and_previous_month(): void {
+		$this->with_clock(
+			'2026-12-24 12:00',
+			'UTC',
+			function ( DateRenderer $renderer ): void {
+				$this->assertSame( 'January', $renderer->render( 'nmonth', [ 'offset' => 0 ] ) );
+				$this->assertSame( 'November', $renderer->render( 'pmonth', [ 'offset' => 0 ] ) );
+				$this->assertSame( 'January 2027', $renderer->render( 'nmonthyear', [ 'offset' => 0 ] ) );
+				$this->assertSame( 'February', $renderer->render( 'nmonth', [ 'offset' => 2 ] ) );
+				$this->assertSame( 'December', $renderer->render( 'month', [ 'offset' => 0 ] ) );
+			}
+		);
+	}
+
+	/**
+	 * Days stay whole in timezones that change their clocks at midnight.
+	 *
+	 * @dataProvider provide_midnight_clock_changes
+	 *
+	 * @param string $timezone Timezone.
+	 * @param string $date     Date that starts at 01:00.
+	 * @param string $next     Following date.
+	 */
+	public function test_days_in_timezones_without_a_midnight( string $timezone, string $date, string $next ): void {
+		$this->with_clock(
+			$date . ' 12:00',
+			$timezone,
+			function ( DateRenderer $renderer ) use ( $next ): void {
+				$this->assertSame( '1', $renderer->render( 'daysuntil', [ 'date' => $next ] ) );
+			}
+		);
+		$this->with_clock(
+			$next . ' 12:00',
+			$timezone,
+			function ( DateRenderer $renderer ) use ( $date ): void {
+				$this->assertSame( '1', $renderer->render( 'dayssince', [ 'date' => $date ] ) );
+				$this->assertSame( '1 day', $renderer->render( 'age_ymd', [ 'date' => $date ] ) );
+			}
+		);
+	}
+
+	/**
+	 * Dates on which clocks jump from 00:00 to 01:00.
+	 *
+	 * @return array<string, array<int, string>>
+	 */
+	public static function provide_midnight_clock_changes(): array {
+		return [
+			'Cairo'     => [ 'Africa/Cairo', '2026-04-24', '2026-04-25' ],
+			'Santiago'  => [ 'America/Santiago', '2026-09-06', '2026-09-07' ],
+			'Havana'    => [ 'America/Havana', '2026-03-08', '2026-03-09' ],
+			'Sao Paulo' => [ 'America/Sao_Paulo', '2017-10-15', '2017-10-16' ],
+		];
+	}
+
+	/**
+	 * The next event types move to the following year once the date has passed.
+	 */
+	public function test_next_shopping_events(): void {
+		$this->with_clock(
+			'2026-11-27 23:00',
+			'UTC',
+			function ( DateRenderer $renderer ): void {
+				$this->assertSame( 'November 27, 2026', $renderer->render( 'next_blackfriday' ) );
+			}
+		);
+		$this->with_clock(
+			'2026-11-28 01:00',
+			'UTC',
+			function ( DateRenderer $renderer ): void {
+				$this->assertSame( 'November 26, 2027', $renderer->render( 'next_blackfriday' ) );
+				$this->assertSame( 'November 30, 2026', $renderer->render( 'next_cybermonday' ) );
+				$this->assertSame( 'November 27', $renderer->render( 'blackfriday' ) );
+			}
+		);
+	}
+
+	/**
+	 * The countdown state covers labels, time, and the arrival of the date.
+	 */
+	public function test_countdown_state(): void {
+		$this->with_clock(
+			'2026-12-24 11:30',
+			'UTC',
+			function (): void {
+				$text = static function ( array $attributes ): string {
+					return ( new CountdownState() )->context( $attributes )['displayText'];
+				};
+
+				$this->assertSame( '7 days', $text( [ 'targetDate' => '2026-12-31' ] ) );
+				$this->assertSame( '1 day', $text( [ 'targetDate' => '2026-12-25' ] ) );
+				$this->assertSame( '7 days to go', $text( [ 'targetDate' => '2026-12-31', 'label' => 'days to go' ] ) );
+				$this->assertSame( '7', $text( [ 'targetDate' => '2026-12-31', 'showLabel' => false ] ) );
+				$this->assertSame( '6 days, 12 hours, 30 minutes', $text( [ 'targetDate' => '2026-12-31', 'showTime' => true ] ) );
+				$this->assertSame( '1 day, 11 hours, 30 minutes', $text( [ 'targetDate' => '2026-12-23', 'mode' => 'since', 'showTime' => true ] ) );
+				$this->assertSame( '0 days', $text( [ 'targetDate' => '2026-12-01' ] ) );
+				$this->assertSame( 'Live!', $text( [ 'targetDate' => '2026-12-24', 'whenReached' => 'message', 'reachedText' => 'Live!' ] ) );
+
+				$state = new CountdownState();
+				$this->assertNull( $state->context( [ 'targetDate' => 'not-a-date' ] ) );
+				$this->assertTrue( $state->context( [ 'targetDate' => '2026-12-24', 'whenReached' => 'hide' ] )['isHidden'] );
+				// The browser only parses ISO dates, so other formats are converted.
+				$this->assertSame( '2026-12-31', $state->context( [ 'targetDate' => 'December 31, 2026' ] )['targetDate'] );
+				$this->assertSame( '2028-02-29', $state->context( [ 'targetDate' => '02-29', 'recurring' => true ] )['targetDate'] );
+			}
+		);
 	}
 }

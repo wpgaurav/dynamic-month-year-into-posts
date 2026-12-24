@@ -111,6 +111,14 @@ function sanitize_locale_name( $locale_name ) {
 	return preg_replace( '/[^A-Za-z0-9_@.\\-]/', '', (string) $locale_name );
 }
 
+function sanitize_text_field( $text ) {
+	return trim( strip_tags( (string) $text ) );
+}
+
+function determine_locale() {
+	return 'en_US';
+}
+
 function get_shortcode_regex( $tagnames = null ) {
 	$tagregexp = implode( '|', array_map( 'preg_quote', $tagnames ?? [] ) );
 

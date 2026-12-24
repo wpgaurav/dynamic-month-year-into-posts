@@ -8,6 +8,7 @@ import { PanelBody, SelectControl, TextControl } from '@wordpress/components';
 import ServerSideRender from '@wordpress/server-side-render';
 
 import metadata from './block.json';
+import { getTypeChange, getTypeSupport } from './type-support';
 
 const DATE_TYPES = [
 	{
@@ -77,6 +78,14 @@ const DATE_TYPES = [
 	{
 		value: 'cybermonday',
 		label: __( 'Cyber Monday', 'dynamic-month-year-into-posts' ),
+	},
+	{
+		value: 'next_blackfriday',
+		label: __( 'Next Black Friday', 'dynamic-month-year-into-posts' ),
+	},
+	{
+		value: 'next_cybermonday',
+		label: __( 'Next Cyber Monday', 'dynamic-month-year-into-posts' ),
 	},
 	{
 		value: 'daysuntil',
@@ -149,36 +158,7 @@ export default function Edit( { attributes, setAttributes } ) {
 		rolloverDay,
 	} = attributes;
 	const blockProps = useBlockProps();
-	const requiresDate = [
-		'daysuntil',
-		'dayssince',
-		'age',
-		'age_ordinal',
-		'age_ym',
-		'age_ymd',
-		'nextoccurrence',
-		'daysuntilnext',
-		'occurrenceyear',
-	].includes( type );
-	const supportsRule = [
-		'nextoccurrence',
-		'daysuntilnext',
-		'occurrenceyear',
-	].includes( type );
-	const supportsFormat = [
-		'date',
-		'published',
-		'modified',
-		'blackfriday',
-		'cybermonday',
-		'nextoccurrence',
-	].includes( type );
-	const supportsRollover = [
-		'month',
-		'month_short',
-		'month_number',
-		'monthyear',
-	].includes( type );
+	const supports = getTypeSupport( type );
 	const dateLabel = type.startsWith( 'age' )
 		? __( 'Birth Date', 'dynamic-month-year-into-posts' )
 		: __( 'Date', 'dynamic-month-year-into-posts' );
@@ -200,16 +180,23 @@ export default function Edit( { attributes, setAttributes } ) {
 						value={ type }
 						options={ DATE_TYPES }
 						onChange={ ( value ) =>
-							setAttributes( { type: value } )
+							setAttributes( getTypeChange( type, value ) )
 						}
 					/>
 
-					{ type === 'year' && (
+					{ supports.offset && (
 						<TextControl
-							label={ __(
-								'Year Offset',
-								'dynamic-month-year-into-posts'
-							) }
+							label={
+								supports.offset === 'year'
+									? __(
+											'Year Offset',
+											'dynamic-month-year-into-posts'
+									  )
+									: __(
+											'Month Offset',
+											'dynamic-month-year-into-posts'
+									  )
+							}
 							value={ offset }
 							onChange={ ( value ) =>
 								setAttributes( {
@@ -220,7 +207,7 @@ export default function Edit( { attributes, setAttributes } ) {
 						/>
 					) }
 
-					{ supportsRollover && (
+					{ supports.rollover && (
 						<TextControl
 							label={ __(
 								'Rollover Day',
@@ -248,7 +235,7 @@ export default function Edit( { attributes, setAttributes } ) {
 						/>
 					) }
 
-					{ requiresDate && (
+					{ supports.date && (
 						<TextControl
 							label={ dateLabel }
 							value={ date }
@@ -256,12 +243,12 @@ export default function Edit( { attributes, setAttributes } ) {
 								setAttributes( { date: value } )
 							}
 							placeholder={
-								supportsRule
+								supports.rule
 									? 'MM-DD or YYYY-MM-DD'
 									: 'YYYY-MM-DD'
 							}
 							help={
-								supportsRule
+								supports.rule
 									? __(
 											'Use a month and day for an annual event, or enter a rule below.',
 											'dynamic-month-year-into-posts'
@@ -271,7 +258,7 @@ export default function Edit( { attributes, setAttributes } ) {
 						/>
 					) }
 
-					{ supportsRule && (
+					{ supports.rule && (
 						<TextControl
 							label={ __(
 								'Annual Rule',
@@ -289,7 +276,7 @@ export default function Edit( { attributes, setAttributes } ) {
 						/>
 					) }
 
-					{ supportsFormat && (
+					{ supports.format && (
 						<TextControl
 							label={ __(
 								'Date Format',
@@ -353,6 +340,7 @@ export default function Edit( { attributes, setAttributes } ) {
 			<div { ...blockProps }>
 				<ServerSideRender
 					block={ metadata.name }
+					skipBlockSupportAttributes
 					attributes={ attributes }
 					EmptyResponsePlaceholder={ () =>
 						__(

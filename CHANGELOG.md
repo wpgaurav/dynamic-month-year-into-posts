@@ -2,6 +2,43 @@
 
 All notable changes to the **Dynamic Month & Year into Posts** plugin will be documented in this file.
 
+## [1.9.0] - Unreleased
+
+### Added
+- Live Countdown: optional hours and minutes, and a choice to show a message or hide the block when the date arrives.
+- Dynamic Date block, REST API and Block Bindings: `next_blackfriday` and `next_cybermonday`, which move to the next year once the date passes.
+- Dynamic Date block: month offset control.
+- Block Bindings: more presets, including next and previous month, published date and modified date.
+- Optional page-cache refresh when the month or day changes, through the `dmyip_cache_refresh` filter. Off by default.
+- SureRank support, X/Twitter tags and breadcrumbs for Yoast SEO, and social tags for SEOPress.
+- REST API: `post_id` parameter for the `published` and `modified` types.
+
+### Changed
+- Slugs that WordPress generates from a title no longer include shortcode names. Existing slugs do not change. Disable with the `dmyip_clean_slugs` filter.
+- REST API: `published` and `modified` now return an error without a readable `post_id`. They used to return an empty value.
+- A Block Binding without a value keeps the text already in the block.
+
+### Fixed
+- Next Month and Previous Month showed the current month in the Dynamic Date block, the REST API and WP-CLI.
+- Saving a classic menu stored the rendered title, which froze the year in the menu label.
+- Rank Math X/Twitter titles and descriptions showed the shortcode instead of its value.
+- Changing the date type of a Dynamic Date block left hidden settings active.
+- `[datepublished]` and `[datemodified]` in a title used the date of the current post instead of the post the title belongs to.
+- Day counts and ages were one day short in timezones that change their clocks at midnight, such as Cairo, Santiago and Havana.
+- A Dynamic Date block with missing settings was invisible in the editor and printed an empty paragraph.
+- Published Date and Modified Date previews ignored the custom date format.
+- Dynamic Date and Live Countdown previews applied spacing twice.
+- The shortcode highlight was missing in the iframed editor.
+- Category, tag and term titles and descriptions showed the shortcode when no SEO plugin was active.
+- Live Countdown labels used the wrong plural in languages with more than two plural forms.
+- Unexpected values from other plugins could cause a fatal error in the Bricks and Rank Math integrations.
+
+### Development
+- CI ran an unrelated npm package named `wp-env`, so the WordPress jobs never started WordPress. They now use a pinned `@wordpress/env` and confirm the WordPress version.
+- Added a CI job for the PHPUnit integration tests, and made date-dependent checks use a fixed date.
+- npm audit findings in build tools no longer stop the JavaScript tests and build.
+- `build.sh` no longer packages `__work/`.
+
 ## [1.8.1] - 2026-08-24
 
 ### Changed

@@ -34,5 +34,8 @@ coverage/
 *.zip
 build-release/
 
+# Local wp-env configuration
+.wp-env.json
+
 # Files
 md-section-for-plugin.html

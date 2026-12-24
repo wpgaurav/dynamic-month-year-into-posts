@@ -7,6 +7,8 @@ import { RichTextToolbarButton } from '@wordpress/block-editor';
 import { Button, Popover, SearchControl } from '@wordpress/components';
 import { useState } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { store as coreStore } from '@wordpress/core-data';
+import { dateI18n, getDate, getSettings } from '@wordpress/date';
 import { calendar } from '@wordpress/icons';
 import {
 	applyFormat,
@@ -63,7 +65,7 @@ const SHORTCODE_CATEGORIES = [
 			{
 				code: '[cmonth]',
 				desc: __(
-					'Uppercase current month',
+					'Capitalized current month',
 					'dynamic-month-year-into-posts'
 				),
 			},
@@ -74,7 +76,7 @@ const SHORTCODE_CATEGORIES = [
 			{
 				code: '[cmon]',
 				desc: __(
-					'Uppercase short month',
+					'Capitalized short month',
 					'dynamic-month-year-into-posts'
 				),
 			},
@@ -96,7 +98,7 @@ const SHORTCODE_CATEGORIES = [
 			{
 				code: '[cnmonth]',
 				desc: __(
-					'Uppercase next month',
+					'Capitalized next month',
 					'dynamic-month-year-into-posts'
 				),
 			},
@@ -107,7 +109,7 @@ const SHORTCODE_CATEGORIES = [
 			{
 				code: '[cnmon]',
 				desc: __(
-					'Uppercase short next month',
+					'Capitalized short next month',
 					'dynamic-month-year-into-posts'
 				),
 			},
@@ -118,7 +120,7 @@ const SHORTCODE_CATEGORIES = [
 			{
 				code: '[cpmonth]',
 				desc: __(
-					'Uppercase previous month',
+					'Capitalized previous month',
 					'dynamic-month-year-into-posts'
 				),
 			},
@@ -132,7 +134,7 @@ const SHORTCODE_CATEGORIES = [
 			{
 				code: '[cpmon]',
 				desc: __(
-					'Uppercase short previous month',
+					'Capitalized short previous month',
 					'dynamic-month-year-into-posts'
 				),
 			},
@@ -415,6 +417,71 @@ registerFormatType( FORMAT_TYPE, {
 	edit: DynamicDateFormatEdit,
 } );
 
+const BINDING_FIELDS = [
+	[ 'year', __( 'Current Year', 'dynamic-month-year-into-posts' ) ],
+	[ 'nyear', __( 'Next Year', 'dynamic-month-year-into-posts' ) ],
+	[ 'month', __( 'Current Month', 'dynamic-month-year-into-posts' ) ],
+	[ 'nmonth', __( 'Next Month', 'dynamic-month-year-into-posts' ) ],
+	[ 'pmonth', __( 'Previous Month', 'dynamic-month-year-into-posts' ) ],
+	[ 'monthyear', __( 'Month and Year', 'dynamic-month-year-into-posts' ) ],
+	[ 'date', __( 'Current Date', 'dynamic-month-year-into-posts' ) ],
+	[ 'weekday', __( 'Weekday', 'dynamic-month-year-into-posts' ) ],
+	[ 'published', __( 'Published Date', 'dynamic-month-year-into-posts' ) ],
+	[ 'modified', __( 'Modified Date', 'dynamic-month-year-into-posts' ) ],
+	[ 'season', __( 'Season (North)', 'dynamic-month-year-into-posts' ) ],
+	[ 'season_south', __( 'Season (South)', 'dynamic-month-year-into-posts' ) ],
+	[ 'blackfriday', __( 'Black Friday', 'dynamic-month-year-into-posts' ) ],
+	[
+		'next_blackfriday',
+		__( 'Next Black Friday', 'dynamic-month-year-into-posts' ),
+	],
+];
+
+/**
+ * Get the editor preview for one binding.
+ *
+ * Bindings with extra arguments show a placeholder, because their value is only
+ * calculated on the server.
+ *
+ * @param {Object}   args    Binding arguments.
+ * @param {Function} select  Data store selector.
+ * @param {Object}   context Block context.
+ * @return {string} Preview text.
+ */
+function getBindingPreview( args, select, context ) {
+	const { type = 'year', ...options } = args || {};
+
+	if ( type === 'published' || type === 'modified' ) {
+		const post =
+			context?.postType && context?.postId
+				? select( coreStore ).getEditedEntityRecord(
+						'postType',
+						context.postType,
+						context.postId
+				  )
+				: null;
+		const value = type === 'published' ? post?.date : post?.modified;
+
+		if ( value ) {
+			return dateI18n(
+				options.format || getSettings().formats.date,
+				getDate( value )
+			);
+		}
+	} else if (
+		Object.keys( options ).length === 0 &&
+		editorData.bindingValues[ type ]
+	) {
+		return editorData.bindingValues[ type ];
+	}
+
+	const field = BINDING_FIELDS.find( ( [ name ] ) => name === type );
+
+	return field
+		? field[ 1 ]
+		: __( 'Dynamic Date', 'dynamic-month-year-into-posts' );
+}
+
 /**
  * Register presets in the native Block Bindings UI on WordPress 6.9+.
  *
@@ -423,66 +490,20 @@ registerFormatType( FORMAT_TYPE, {
 if ( typeof registerBlockBindingsSource === 'function' ) {
 	registerBlockBindingsSource( {
 		name: 'dmyip/date',
+		usesContext: [ 'postId', 'postType' ],
 		getFieldsList() {
-			return [
-				{
-					label: __(
-						'Current Year',
-						'dynamic-month-year-into-posts'
-					),
-					type: 'string',
-					args: { type: 'year' },
-				},
-				{
-					label: __(
-						'Current Month',
-						'dynamic-month-year-into-posts'
-					),
-					type: 'string',
-					args: { type: 'month' },
-				},
-				{
-					label: __(
-						'Current Date',
-						'dynamic-month-year-into-posts'
-					),
-					type: 'string',
-					args: { type: 'date' },
-				},
-				{
-					label: __(
-						'Month and Year',
-						'dynamic-month-year-into-posts'
-					),
-					type: 'string',
-					args: { type: 'monthyear' },
-				},
-				{
-					label: __( 'Weekday', 'dynamic-month-year-into-posts' ),
-					type: 'string',
-					args: { type: 'weekday' },
-				},
-				{
-					label: __(
-						'Black Friday',
-						'dynamic-month-year-into-posts'
-					),
-					type: 'string',
-					args: { type: 'blackfriday' },
-				},
-			];
+			return BINDING_FIELDS.map( ( [ type, label ] ) => ( {
+				label,
+				type: 'string',
+				args: { type },
+			} ) );
 		},
-		getValues( { bindings } ) {
+		getValues( { bindings, select, context } ) {
 			return Object.fromEntries(
-				Object.entries( bindings ).map( ( [ attribute, binding ] ) => {
-					const type = binding.args?.type || 'year';
-					return [
-						attribute,
-						editorData.bindingValues[ type ] ||
-							editorData.bindingValues.year ||
-							'',
-					];
-				} )
+				Object.entries( bindings ).map( ( [ attribute, binding ] ) => [
+					attribute,
+					getBindingPreview( binding.args, select, context ),
+				] )
 			);
 		},
 		canUserEditValue() {

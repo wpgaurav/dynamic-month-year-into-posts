@@ -4,57 +4,27 @@
 
 import { store, getContext } from '@wordpress/interactivity';
 
-import { calculateDays } from './date-utils';
-
-/**
- * Schedule the next cache-safe refresh on an aligned minute boundary.
- *
- * @param {Object}   context Interactivity context.
- * @param {Function} update  Update callback.
- */
-function scheduleRefresh( context, update ) {
-	if ( context.timerId ) {
-		window.clearTimeout( context.timerId );
-	}
-
-	const delay = 60050 - ( Date.now() % 60000 );
-	context.timerId = window.setTimeout( () => {
-		update();
-		scheduleRefresh( context, update );
-	}, delay );
-}
+import { getDisplayState } from './date-utils';
 
 store( 'dmyip/countdown', {
 	callbacks: {
 		init() {
 			const context = getContext();
-			const update = () => {
-				const days = calculateDays( context );
+			let timer;
 
-				if ( days === null ) {
-					context.displayText = '';
-					return;
-				}
-
-				context.days = days;
-
-				let label = context.label;
-
-				if ( context.autoLabel ) {
-					label =
-						days === 1
-							? context.singularLabel
-							: context.pluralLabel;
-				}
-
-				context.displayText =
-					context.showLabel && label
-						? `${ context.days } ${ label }`
-						: String( context.days );
+			// Refresh just after each minute starts, so midnight is never missed.
+			const refresh = () => {
+				Object.assign( context, getDisplayState( context ) );
+				timer = window.setTimeout(
+					refresh,
+					60050 - ( Date.now() % 60000 )
+				);
 			};
 
-			update();
-			scheduleRefresh( context, update );
+			refresh();
+
+			// Runs when client-side navigation removes the block.
+			return () => window.clearTimeout( timer );
 		},
 	},
 } );

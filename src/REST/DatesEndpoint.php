@@ -49,6 +49,8 @@ class DatesEndpoint {
 		'modified',
 		'blackfriday',
 		'cybermonday',
+		'next_blackfriday',
+		'next_cybermonday',
 		'daysuntil',
 		'dayssince',
 		'age',
@@ -143,6 +145,10 @@ class DatesEndpoint {
 						'default'           => '',
 						'sanitize_callback' => 'sanitize_locale_name',
 					],
+					'post_id'      => [
+						'default'           => 0,
+						'sanitize_callback' => 'absint',
+					],
 				],
 			]
 		);
@@ -229,7 +235,28 @@ class DatesEndpoint {
 	 * @return WP_REST_Response
 	 */
 	public function get_single_date( WP_REST_Request $request ): WP_REST_Response {
-		$type  = sanitize_key( (string) $request->get_param( 'type' ) );
+		$type    = sanitize_key( (string) $request->get_param( 'type' ) );
+		$post_id = 0;
+
+		if ( in_array( $type, [ 'published', 'modified' ], true ) ) {
+			$post_id = (int) $request->get_param( 'post_id' );
+
+			if ( $post_id <= 0 ) {
+				return new WP_REST_Response(
+					[ 'error' => __( 'A post_id is required for this type.', 'dynamic-month-year-into-posts' ) ],
+					400
+				);
+			}
+
+			// The same answer for missing and private posts, so neither is revealed.
+			if ( ! $this->can_read_post( $post_id ) ) {
+				return new WP_REST_Response(
+					[ 'error' => __( 'Post not found.', 'dynamic-month-year-into-posts' ) ],
+					404
+				);
+			}
+		}
+
 		$args  = [
 			'offset'       => (int) $request->get_param( 'offset' ),
 			'rollover_day' => min( 31, (int) $request->get_param( 'rollover_day' ) ),
@@ -239,7 +266,7 @@ class DatesEndpoint {
 			'case'         => (string) $request->get_param( 'case' ),
 			'locale'       => (string) $request->get_param( 'locale' ),
 		];
-		$value = $this->renderer->render( $type, $args );
+		$value = $this->renderer->render( $type, $args, $post_id );
 
 		if (
 			'' === $value &&
@@ -326,6 +353,18 @@ class DatesEndpoint {
 		];
 
 		return new WP_REST_Response( $catalog, 200 );
+	}
+
+	/**
+	 * Check whether the current visitor may see a post's dates.
+	 *
+	 * @param int $post_id Post ID.
+	 * @return bool
+	 */
+	private function can_read_post( int $post_id ): bool {
+		$post = get_post( $post_id );
+
+		return null !== $post && ( is_post_publicly_viewable( $post ) || current_user_can( 'read_post', $post_id ) );
 	}
 
 	/**

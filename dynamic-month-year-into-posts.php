@@ -3,7 +3,7 @@
  * Plugin Name:       Dynamic Month & Year into Posts
  * Plugin URI:        https://gauravtiwari.org/snippet/dynamic-month-year/
  * Description:       Insert dynamic year, month, dates, days, next and previous dates into content and meta using shortcodes and blocks.
- * Version:           1.8.1
+ * Version:           1.9.0
  * Author:            Gaurav Tiwari
  * Author URI:        https://gauravtiwari.org
  * License:           GPL-3.0+
@@ -20,7 +20,7 @@ if ( ! defined( 'WPINC' ) ) {
 	die;
 }
 
-define( 'DYNAMIC_MONTH_YEAR_INTO_POSTS_VERSION', '1.8.1' );
+define( 'DYNAMIC_MONTH_YEAR_INTO_POSTS_VERSION', '1.9.0' );
 define( 'DMYIP_PLUGIN_FILE', __FILE__ );
 define( 'DMYIP_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'DMYIP_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -69,18 +69,9 @@ function dmyip_fallback_autoload( string $class_name ): void {
 add_action( 'plugins_loaded', 'dmyip_load_plugin' );
 
 /**
- * Activation hook.
- */
-function dmyip_activate(): void {
-	// Nothing needed for now - plugin is zero-config.
-	// Future: flush rewrite rules if REST endpoints need pretty permalinks.
-}
-register_activation_hook( __FILE__, 'dmyip_activate' );
-
-/**
- * Deactivation hook.
+ * Remove the optional cache-refresh event on deactivation.
  */
 function dmyip_deactivate(): void {
-	// Clean up if needed.
+	wp_unschedule_hook( 'dmyip_daily_refresh' );
 }
 register_deactivation_hook( __FILE__, 'dmyip_deactivate' );

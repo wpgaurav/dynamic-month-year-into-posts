@@ -11,7 +11,7 @@ Automate SEO and content with dynamic shortcodes for dates, years, months, age c
 **Tags:** dynamic content, shortcode, seo, dates, year
 **Requires at least:** 6.5
 **Tested up to:** 7.1
-**Stable tag:** 1.8.1
+**Stable tag:** 1.9.0
 **License:** GPL-3.0 or later
 **License URI:** http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -140,6 +140,8 @@ A dedicated Gutenberg block for inserting dynamic dates with:
 - Live preview in the editor
 - All date types available via dropdown
 - Custom format options
+- Year and month offsets
+- Next Black Friday and Next Cyber Monday, which move to next year once the date passes
 - Age calculation with format selection
 - Typography and color controls
 
@@ -164,6 +166,8 @@ Interactive countdown block powered by the WordPress Interactivity API:
 - Counts until or since a target date
 - Optional annual recurrence, including February 29
 - Correct singular and plural day labels
+- Optional hours and minutes, counted to the start of the target date
+- Show zero, show a message, or hide the countdown when the date arrives
 - Customizable target date
 - Style options for colors and typography
 
@@ -197,7 +201,7 @@ For WordPress 6.5+, use Block Bindings to connect core blocks directly to dynami
 <!-- /wp:paragraph -->
 ```
 
-Available binding types: `year`, `month`, `date`, `monthyear`, `weekday`, and more.
+Available binding types: `year`, `month`, `nmonth`, `pmonth`, `date`, `monthyear`, `weekday`, `published`, `modified`, `next_blackfriday`, and more. If a binding has no value, the text already in the block stays in place.
 
 ## REST API
 
@@ -207,6 +211,7 @@ Access dynamic dates programmatically:
 GET /wp-json/dmyip/v1/dates
 GET /wp-json/dmyip/v1/shortcodes
 GET /wp-json/dmyip/v1/date/year?offset=-3
+GET /wp-json/dmyip/v1/date/modified?post_id=123
 GET /wp-json/dmyip/v1/render?shortcode=%5Byear%20n%3D-3%5D
 ```
 
@@ -233,9 +238,10 @@ wp dmyip test
 
 - **Rank Math** - Full support including OpenGraph and Schema
 - **Rank Math Pro** - 100% compatible
-- **Yoast SEO** - Full support including JSON-LD Schema
+- **Yoast SEO** - Titles, descriptions, social tags, breadcrumbs, and JSON-LD Schema
 - **Yoast SEO Premium** - 100% compatible
-- **SEOPress / SEOPress Premium** - Full support
+- **SEOPress / SEOPress Premium** - Titles, descriptions, and social tags
+- **SureRank** - Titles, descriptions, and social tags
 
 ### Page Builders
 
@@ -266,7 +272,7 @@ Works with all major themes including Twenty Twenty-Five, Twenty Twenty-Four, Tw
 - **Zero Configuration** - Works out of the box, no settings needed
 - **Multi-language Support** - WPML ready, renders in your site's language
 - **Performance Focused** - Minimal CSS/JS, no database queries for shortcodes
-- **Cache Aware** - The Live Countdown corrects cached day counts in the browser
+- **Cache Aware** - The Live Countdown corrects cached day counts in the browser, and an optional filter clears page caches when the date changes
 - **Privacy First** - No analytics, no data collection
 - **Free Forever** - No upsells, no premium version
 - **Modern Codebase** - PSR-4 autoloading, namespaced classes, PHPStan/PHPCS validated
@@ -339,11 +345,32 @@ add_filter( 'dmyip_core_filters', function ( $filters ) {
 } );
 ```
 
-Available keys: `the_title`, `single_post_title`, `wp_title`, `the_excerpt`, `get_the_excerpt`, `get_the_archive_title`. All default to `true`.
+Available keys: `the_title`, `single_post_title`, `wp_title`, `the_excerpt`, `get_the_excerpt`, `get_the_archive_title`, `single_term_title`, `term_description`. All default to `true`.
+
+### How do I stop cached pages from showing an old month or year?
+
+Turn on the optional cache refresh. It is off by default:
+
+```php
+// Clear the page cache on the first day of each month
+add_filter( 'dmyip_cache_refresh', function () {
+    return 'month'; // Use 'day' if you show daily dates or day counts
+} );
+```
+
+It clears WP Rocket, LiteSpeed Cache, W3 Total Cache, WP Super Cache, WP Fastest Cache, Cache Enabler, Breeze, SiteGround Speed Optimizer, and Nginx Helper. For any other cache, hook into `dmyip_cache_refreshed`, which runs right after. The refresh uses one WP-Cron event, so it runs on the first WP-Cron request after midnight in your site's timezone.
+
+### What happens to the URL when a title contains a shortcode?
+
+When WordPress creates the slug, shortcode names are left out: "Best laptops [year]" becomes `best-laptops`, not `best-laptops-year`. Existing slugs and slugs you type yourself never change. To turn this off:
+
+```php
+add_filter( 'dmyip_clean_slugs', '__return_false' );
+```
 
 ### Does it affect site performance?
 
-Minimal impact. Editor CSS and JavaScript load only in the editor. Frontend JavaScript loads only when a Live Countdown block is present. Shortcode rendering makes no plugin database queries. Because ordinary shortcodes are server-rendered, a full-page cache must expire or purge before a cached year, month, date, or age changes; the Live Countdown corrects its visible day count after the page loads.
+Minimal impact. Editor CSS and JavaScript load only in the editor. Frontend JavaScript loads only when a Live Countdown block is present. Shortcode rendering makes no plugin database queries. Because ordinary shortcodes are server-rendered, a full-page cache must expire or purge before a cached year, month, date, or age changes (see the optional cache refresh above); the Live Countdown corrects its visible day count after the page loads.
 
 ## Use Cases
 
@@ -363,7 +390,7 @@ This plugin:
 - Does not collect any user data
 - Does not use analytics or tracking
 - Does not make external requests
-- Does not store anything in the database
+- Does not store anything in the database, apart from one WP-Cron event if you turn on the optional cache refresh
 - Has no settings page or admin notices
 
 ## Requirements
@@ -387,6 +414,16 @@ If the plugin keeps the year in your post titles current and you no longer edit 
 A wrong date from any shortcode is worth an issue with your WordPress and PHP versions and the steps to reproduce it, and a GitHub star is appreciated as well.
 
 ## Changelog
+
+### 1.9.0
+
+- Live Countdown: optional hours and minutes, and a message or auto-hide when the date arrives.
+- Dynamic Date block: Next Black Friday, Next Cyber Monday, and a month offset.
+- Optional page-cache refresh when the month or day changes (off by default).
+- SureRank support, plus wider Yoast SEO and SEOPress coverage.
+- New posts get slugs without shortcode names. Existing slugs do not change.
+- Fixed Next Month and Previous Month in the block, REST API, and WP-CLI.
+- Fixed menu labels freezing the year, Rank Math X/Twitter tags, and post dates in titles.
 
 ### 1.8.1
 

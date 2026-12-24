@@ -23,8 +23,23 @@ import metadata from './block.json';
  * @return {Element} Edit component.
  */
 export default function Edit( { attributes, setAttributes } ) {
-	const { mode, targetDate, label, showLabel, recurring } = attributes;
+	const {
+		mode,
+		targetDate,
+		label,
+		showLabel,
+		recurring,
+		showTime,
+		whenReached,
+		reachedText,
+	} = attributes;
 	const blockProps = useBlockProps();
+
+	// Keep the block visible in the editor when visitors would not see it.
+	const previewAttributes =
+		whenReached === 'hide'
+			? { ...attributes, whenReached: 'count' }
+			: attributes;
 
 	return (
 		<>
@@ -98,16 +113,33 @@ export default function Edit( { attributes, setAttributes } ) {
 
 					<ToggleControl
 						label={ __(
-							'Show Label',
+							'Show hours and minutes',
 							'dynamic-month-year-into-posts'
 						) }
-						checked={ showLabel }
+						help={ __(
+							'Counts to the start of the target date, in the site timezone.',
+							'dynamic-month-year-into-posts'
+						) }
+						checked={ showTime }
 						onChange={ ( value ) =>
-							setAttributes( { showLabel: value } )
+							setAttributes( { showTime: value } )
 						}
 					/>
 
-					{ showLabel && (
+					{ ! showTime && (
+						<ToggleControl
+							label={ __(
+								'Show Label',
+								'dynamic-month-year-into-posts'
+							) }
+							checked={ showLabel }
+							onChange={ ( value ) =>
+								setAttributes( { showLabel: value } )
+							}
+						/>
+					) }
+
+					{ ! showTime && showLabel && (
 						<TextControl
 							label={ __(
 								'Label Text',
@@ -119,13 +151,75 @@ export default function Edit( { attributes, setAttributes } ) {
 							}
 						/>
 					) }
+
+					{ mode === 'until' && (
+						<SelectControl
+							label={ __(
+								'When the date arrives',
+								'dynamic-month-year-into-posts'
+							) }
+							value={ whenReached }
+							options={ [
+								{
+									value: 'count',
+									label: __(
+										'Show zero',
+										'dynamic-month-year-into-posts'
+									),
+								},
+								{
+									value: 'message',
+									label: __(
+										'Show a message',
+										'dynamic-month-year-into-posts'
+									),
+								},
+								{
+									value: 'hide',
+									label: __(
+										'Hide the countdown',
+										'dynamic-month-year-into-posts'
+									),
+								},
+							] }
+							help={
+								whenReached === 'hide'
+									? __(
+											'Hidden for visitors only. It stays visible here so you can edit it.',
+											'dynamic-month-year-into-posts'
+									  )
+									: undefined
+							}
+							onChange={ ( value ) =>
+								setAttributes( { whenReached: value } )
+							}
+						/>
+					) }
+
+					{ mode === 'until' && whenReached === 'message' && (
+						<TextControl
+							label={ __(
+								'Message',
+								'dynamic-month-year-into-posts'
+							) }
+							value={ reachedText }
+							onChange={ ( value ) =>
+								setAttributes( { reachedText: value } )
+							}
+							placeholder={ __(
+								'The sale is live!',
+								'dynamic-month-year-into-posts'
+							) }
+						/>
+					) }
 				</PanelBody>
 			</InspectorControls>
 
 			<div { ...blockProps }>
 				<ServerSideRender
 					block={ metadata.name }
-					attributes={ attributes }
+					skipBlockSupportAttributes
+					attributes={ previewAttributes }
 					EmptyResponsePlaceholder={ () =>
 						__(
 							'Set a valid target date.',

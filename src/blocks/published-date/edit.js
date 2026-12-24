@@ -5,7 +5,8 @@
 import { __ } from '@wordpress/i18n';
 import { useBlockProps, InspectorControls } from '@wordpress/block-editor';
 import { PanelBody, TextControl } from '@wordpress/components';
-import { useEntityProp } from '@wordpress/core-data';
+
+import { usePostDateText } from '../utils/use-post-date-text';
 
 /**
  * Edit component.
@@ -21,22 +22,13 @@ export default function Edit( { attributes, setAttributes, context } ) {
 	const { postId, postType } = context;
 	const blockProps = useBlockProps();
 
-	// Get post date from entity.
-	const [ date ] = useEntityProp( 'postType', postType, 'date', postId );
-
-	// Format the date for preview.
-	let previewText = __( '(Post date)', 'dynamic-month-year-into-posts' );
-	if ( date ) {
-		const dateObj = new Date( date );
-		if ( ! isNaN( dateObj.getTime() ) ) {
-			previewText = dateObj.toLocaleDateString( undefined, {
-				year: 'numeric',
-				month: 'long',
-				day: 'numeric',
-			} );
-		}
-	}
-
+	const previewText = usePostDateText( {
+		postType,
+		postId,
+		property: 'date',
+		format,
+		fallback: __( '(Post date)', 'dynamic-month-year-into-posts' ),
+	} );
 	const displayText = `${ prefix }${ previewText }${ suffix }`;
 
 	return (
@@ -88,7 +80,7 @@ export default function Edit( { attributes, setAttributes, context } ) {
 				</PanelBody>
 			</InspectorControls>
 
-			<span { ...blockProps }>{ displayText }</span>
+			<p { ...blockProps }>{ displayText }</p>
 		</>
 	);
 }
