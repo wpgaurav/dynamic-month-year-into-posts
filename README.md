@@ -10,7 +10,7 @@ Automate SEO and content with dynamic shortcodes for dates, years, months, age c
 **Donate link:** https://gauravtiwari.org/donate/
 **Tags:** dynamic content, shortcode, seo, dates, year
 **Requires at least:** 6.5
-**Tested up to:** 7.1
+**Tested up to:** 7.2
 **Stable tag:** 1.9.0
 **License:** GPL-3.0 or later
 **License URI:** http://www.gnu.org/licenses/gpl-3.0.html
@@ -405,7 +405,7 @@ This plugin:
 - [Request a Feature](https://gauravtiwari.org/contact/)
 - [GitHub Repository](https://github.com/wpgaurav/dynamic-month-year-into-posts)
 
-This free and open source WordPress plugin gives you shortcodes like `[year]`, `[monthyear]` and `[age]` that keep dates, ages and countdowns current in your posts, titles and SEO meta. I keep adding shortcodes and plugin integrations and the current release is tested up to WordPress 7.1.
+This free and open source WordPress plugin gives you shortcodes like `[year]`, `[monthyear]` and `[age]` that keep dates, ages and countdowns current in your posts, titles and SEO meta. I keep adding shortcodes and plugin integrations and the current release is tested up to WordPress 7.2.
 
 If the plugin keeps the year in your post titles current and you no longer edit them by hand every January, you can buy me a coffee.
 
@@ -424,6 +424,9 @@ A wrong date from any shortcode is worth an issue with your WordPress and PHP ve
 - New posts get slugs without shortcode names. Existing slugs do not change.
 - Fixed Next Month and Previous Month in the block, REST API, and WP-CLI.
 - Fixed menu labels freezing the year, Rank Math X/Twitter tags, and post dates in titles.
+- The shortcode picker opens at the text cursor, and Live Countdown lines up with the text around it.
+- The public REST API limits the length of a date format.
+- Tested with WordPress 7.2.
 
 ### 1.8.1
 

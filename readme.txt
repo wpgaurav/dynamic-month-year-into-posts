@@ -3,7 +3,7 @@ Contributors: gauravtiwari
 Donate link: https://gauravtiwari.org/donate/
 Tags: dynamic content, shortcode, seo, dates, year
 Requires at least: 6.5
-Tested up to: 7.1
+Tested up to: 7.2
 Stable tag: 1.9.0
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
@@ -237,6 +237,7 @@ When WordPress creates the slug, shortcode names are left out. "Best laptops [ye
 == Changelog ==
 
 = 1.9.0 =
+* Tested with WordPress 7.2.
 * New: Live Countdown can show hours and minutes, and can show a message or hide itself when the date arrives.
 * New: Next Black Friday and Next Cyber Monday date types in the Dynamic Date block, REST API and Block Bindings. They move to next year once the date passes.
 * New: Month offset in the Dynamic Date block, and more Block Bindings presets.

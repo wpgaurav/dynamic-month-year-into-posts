@@ -2,7 +2,7 @@
 
 All notable changes to the **Dynamic Month & Year into Posts** plugin will be documented in this file.
 
-## [1.9.0] - Unreleased
+## [1.9.0] - 2026-12-24
 
 ### Added
 - Live Countdown: optional hours and minutes, and a choice to show a message or hide the block when the date arrives.
@@ -14,6 +14,7 @@ All notable changes to the **Dynamic Month & Year into Posts** plugin will be do
 - REST API: `post_id` parameter for the `published` and `modified` types.
 
 ### Changed
+- Tested with WordPress 7.2.
 - Slugs that WordPress generates from a title no longer include shortcode names. Existing slugs do not change. Disable with the `dmyip_clean_slugs` filter.
 - REST API: `published` and `modified` now return an error without a readable `post_id`. They used to return an empty value.
 - A Block Binding without a value keeps the text already in the block.
