@@ -26,6 +26,14 @@ class DatesEndpoint {
 
 	private const NAMESPACE = 'dmyip/v1';
 
+	/**
+	 * Longest accepted date format.
+	 *
+	 * One format character can print many, so an unlimited format lets a visitor
+	 * request very large responses.
+	 */
+	private const MAX_FORMAT_LENGTH = 100;
+
 	private const VALID_TYPES = [
 		'year',
 		'nyear',
@@ -136,6 +144,7 @@ class DatesEndpoint {
 					'format'       => [
 						'default'           => '',
 						'sanitize_callback' => 'sanitize_text_field',
+						'validate_callback' => [ $this, 'validate_format' ],
 					],
 					'case'         => [
 						'default'           => 'none',
@@ -375,6 +384,16 @@ class DatesEndpoint {
 	 */
 	public function validate_type( string $value ): bool {
 		return in_array( $value, self::VALID_TYPES, true );
+	}
+
+	/**
+	 * Validate a date format.
+	 *
+	 * @param mixed $value Format.
+	 * @return bool
+	 */
+	public function validate_format( $value ): bool {
+		return is_string( $value ) && mb_strlen( $value ) <= self::MAX_FORMAT_LENGTH;
 	}
 
 	/**

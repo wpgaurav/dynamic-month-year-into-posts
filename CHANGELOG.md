@@ -34,6 +34,10 @@ All notable changes to the **Dynamic Month & Year into Posts** plugin will be do
 - Category, tag and term titles and descriptions showed the shortcode when no SEO plugin was active.
 - Live Countdown labels used the wrong plural in languages with more than two plural forms.
 - Unexpected values from other plugins could cause a fatal error in the Bricks and Rank Math integrations.
+- A date format ending in a backslash caused a PHP warning.
+
+### Security
+- REST API: a `format` longer than 100 characters now returns an error. Any visitor could use a very long format to request a very large response.
 
 ### Development
 - CI ran an unrelated npm package named `wp-env`, so the WordPress jobs never started WordPress. They now use a pinned `@wordpress/env` and confirm the WordPress version.

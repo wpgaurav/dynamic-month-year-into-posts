@@ -256,6 +256,7 @@ When WordPress creates the slug, shortcode names are left out. "Best laptops [ye
 * Fixed: The shortcode picker opens at the text cursor and stays readable in small spaces.
 * Fixed: Live Countdown sat at the page edge in themes that center their content.
 * Fixed: Live Countdown labels use the right plural in languages with more than two plural forms.
+* Security: The public REST API now limits the length of a date format, so visitors cannot request very large responses.
 
 = 1.8.1 =
 * Fixed: Recurring February 29 countdowns now produce the same valid leap-day result in PHP and the browser.

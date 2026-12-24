@@ -276,6 +276,24 @@ class IntegrationTest extends \WP_UnitTestCase {
 	}
 
 	/**
+	 * The public API refuses long formats, which could multiply into huge responses.
+	 */
+	public function test_rest_format_length_is_limited(): void {
+		$this->assertSame( str_repeat( 'Thursday', 100 ), $this->rest_date( 'date', [ 'format' => str_repeat( 'l', 100 ) ] )->get_data()['value'] );
+		$this->assertSame( 400, $this->rest_date( 'date', [ 'format' => str_repeat( 'l', 101 ) ] )->get_status() );
+		$this->assertSame( 400, $this->rest_date( 'date', [ 'format' => [ 'Y' ] ] )->get_status() );
+		$this->assertSame( '2026年12月24日', $this->rest_date( 'date', [ 'format' => 'Y年n月j日' ] )->get_data()['value'] );
+	}
+
+	/**
+	 * A format that ends in a lone backslash renders without a PHP warning.
+	 */
+	public function test_format_with_trailing_backslash(): void {
+		$this->assertSame( '2026', $this->rest_date( 'date', [ 'format' => 'Y\\' ] )->get_data()['value'] );
+		$this->assertSame( '2026\\', $this->rest_date( 'date', [ 'format' => 'Y\\\\' ] )->get_data()['value'] );
+	}
+
+	/**
 	 * Category titles and descriptions render shortcodes.
 	 */
 	public function test_term_titles_and_descriptions(): void {

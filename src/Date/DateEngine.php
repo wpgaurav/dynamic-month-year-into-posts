@@ -101,6 +101,11 @@ final class DateEngine {
 	 * @return string
 	 */
 	public function format( DateTimeInterface $date, string $format ): string {
+		// A final backslash with nothing to escape makes wp_date() read past the format.
+		if ( 1 === ( strlen( $format ) - strlen( rtrim( $format, '\\' ) ) ) % 2 ) {
+			$format = substr( $format, 0, -1 );
+		}
+
 		return wp_date( $format, $date->getTimestamp(), $this->timezone() );
 	}
 
