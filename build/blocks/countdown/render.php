@@ -20,7 +20,7 @@ if ( null === $dmyip_context ) {
 }
 
 printf(
-	'<span %s data-wp-interactive="dmyip/countdown" %s data-wp-init="callbacks.init" data-wp-text="context.displayText" data-wp-bind--hidden="context.isHidden"%s>%s</span>',
+	'<p %s data-wp-interactive="dmyip/countdown" %s data-wp-init="callbacks.init" data-wp-text="context.displayText" data-wp-bind--hidden="context.isHidden"%s>%s</p>',
 	wp_kses_data( get_block_wrapper_attributes() ),
 	wp_kses_data( wp_interactivity_data_wp_context( $dmyip_context ) ),
 	$dmyip_context['isHidden'] ? ' hidden' : '',

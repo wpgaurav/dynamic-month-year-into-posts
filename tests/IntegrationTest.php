@@ -124,7 +124,7 @@ class IntegrationTest extends \WP_UnitTestCase {
 		$output = render_block( $blocks[0] );
 
 		$this->assertStringContainsString( 'data-wp-text="context.displayText"', $output );
-		$this->assertStringContainsString( '>8 days</span>', $output );
+		$this->assertStringContainsString( '>8 days</p>', $output );
 	}
 
 	/**
@@ -142,7 +142,7 @@ class IntegrationTest extends \WP_UnitTestCase {
 	 * The default countdown label uses singular grammar when one day remains.
 	 */
 	public function test_countdown_uses_singular_default_label(): void {
-		$this->assertStringContainsString( '>1 day</span>', $this->render( 'countdown', [ 'targetDate' => '2026-12-25' ] ) );
+		$this->assertStringContainsString( '>1 day</p>', $this->render( 'countdown', [ 'targetDate' => '2026-12-25' ] ) );
 	}
 
 	/**
@@ -194,11 +194,11 @@ class IntegrationTest extends \WP_UnitTestCase {
 		$this->assertSame( 'It is live!', wp_strip_all_tags( $message ) );
 
 		$hidden = new \WP_HTML_Tag_Processor( $this->render( 'countdown', [ 'targetDate' => '2026-12-01', 'whenReached' => 'hide' ] ) );
-		$this->assertTrue( $hidden->next_tag( 'span' ) );
+		$this->assertTrue( $hidden->next_tag( 'p' ) );
 		$this->assertTrue( $hidden->get_attribute( 'hidden' ) );
 
 		$visible = new \WP_HTML_Tag_Processor( $this->render( 'countdown', [ 'targetDate' => '2026-12-25', 'whenReached' => 'hide' ] ) );
-		$this->assertTrue( $visible->next_tag( 'span' ) );
+		$this->assertTrue( $visible->next_tag( 'p' ) );
 		$this->assertNull( $visible->get_attribute( 'hidden' ) );
 	}
 

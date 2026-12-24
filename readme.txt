@@ -253,6 +253,8 @@ When WordPress creates the slug, shortcode names are left out. "Best laptops [ye
 * Fixed: Shortcodes in category, tag and term titles and descriptions now render without an SEO plugin.
 * Fixed: Block previews respect custom date formats, show spacing once, and explain missing settings.
 * Fixed: The shortcode highlight is visible in the editor again.
+* Fixed: The shortcode picker opens at the text cursor and stays readable in small spaces.
+* Fixed: Live Countdown sat at the page edge in themes that center their content.
 * Fixed: Live Countdown labels use the right plural in languages with more than two plural forms.
 
 = 1.8.1 =

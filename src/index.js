@@ -15,11 +15,13 @@ import {
 	create,
 	insert,
 	registerFormatType,
+	useAnchor,
 } from '@wordpress/rich-text';
 
 import './editor.css';
 
 const FORMAT_TYPE = 'dmyip/shortcode';
+const FORMAT_ELEMENT = { tagName: 'span', className: 'dmyip-shortcode' };
 const editorData = window.dmyipEditorData || { bindingValues: {} };
 
 const SHORTCODE_CATEGORIES = [
@@ -251,16 +253,20 @@ const SHORTCODE_CATEGORIES = [
 ];
 
 /**
- * Toolbar popover for inserting highlighted shortcode tokens.
+ * Searchable list of shortcodes, opened next to the text cursor.
  *
- * @param {Object}   props          Component props.
- * @param {Object}   props.value    RichText value.
- * @param {Function} props.onChange RichText change handler.
- * @return {Element} Toolbar component.
+ * @param {Object}   props            Component props.
+ * @param {Object}   props.contentRef Ref to the text being edited.
+ * @param {Function} props.onInsert   Called with the chosen shortcode.
+ * @param {Function} props.onClose    Called when the picker should close.
+ * @return {Element} Popover component.
  */
-function DynamicDateFormatEdit( { value, onChange } ) {
-	const [ isOpen, setIsOpen ] = useState( false );
+function ShortcodePicker( { contentRef, onInsert, onClose } ) {
 	const [ query, setQuery ] = useState( '' );
+	const anchor = useAnchor( {
+		editableContentElement: contentRef?.current ?? null,
+		settings: FORMAT_ELEMENT,
+	} );
 	const normalizedQuery = query.trim().toLocaleLowerCase();
 	const filteredCategories = SHORTCODE_CATEGORIES.map( ( category ) => ( {
 		...category,
@@ -275,6 +281,117 @@ function DynamicDateFormatEdit( { value, onChange } ) {
 		0
 	);
 
+	return (
+		<Popover
+			anchor={ anchor }
+			placement="bottom-start"
+			offset={ 8 }
+			onClose={ onClose }
+			focusOnMount="firstElement"
+			shift
+		>
+			<div
+				className="dmyip-shortcode-picker"
+				role="dialog"
+				aria-label={ __(
+					'Insert Dynamic Date',
+					'dynamic-month-year-into-posts'
+				) }
+			>
+				<div className="dmyip-shortcode-picker__controls">
+					<h2 className="dmyip-shortcode-picker__title">
+						{ __(
+							'Insert Dynamic Date',
+							'dynamic-month-year-into-posts'
+						) }
+					</h2>
+					<SearchControl
+						className="dmyip-shortcode-picker__search"
+						label={ __(
+							'Search shortcodes',
+							'dynamic-month-year-into-posts'
+						) }
+						placeholder={ __(
+							'Search by name or shortcode',
+							'dynamic-month-year-into-posts'
+						) }
+						value={ query }
+						onChange={ setQuery }
+					/>
+					<p
+						className="dmyip-shortcode-picker__results"
+						aria-live="polite"
+					>
+						{ sprintf(
+							/* translators: %d: number of matching shortcodes. */
+							_n(
+								'%d shortcode found',
+								'%d shortcodes found',
+								resultCount,
+								'dynamic-month-year-into-posts'
+							),
+							resultCount
+						) }
+					</p>
+				</div>
+				{ filteredCategories.map( ( category ) => (
+					<section
+						className="dmyip-shortcode-picker__group"
+						key={ category.label }
+					>
+						<h3 className="dmyip-shortcode-picker__heading">
+							{ category.label }
+						</h3>
+						{ category.shortcodes.map( ( item ) => (
+							<Button
+								className="dmyip-shortcode-picker__item"
+								key={ item.code }
+								variant="tertiary"
+								onClick={ () => onInsert( item.code ) }
+							>
+								<code>{ item.code }</code>
+								<span>{ item.desc }</span>
+							</Button>
+						) ) }
+					</section>
+				) ) }
+				{ resultCount === 0 && (
+					<div className="dmyip-shortcode-picker__empty">
+						<p>
+							{ __(
+								'No matching shortcodes.',
+								'dynamic-month-year-into-posts'
+							) }
+						</p>
+						<Button
+							variant="secondary"
+							onClick={ () => setQuery( '' ) }
+						>
+							{ __(
+								'Clear search',
+								'dynamic-month-year-into-posts'
+							) }
+						</Button>
+					</div>
+				) }
+			</div>
+		</Popover>
+	);
+}
+
+/**
+ * Toolbar button that inserts highlighted shortcode tokens.
+ *
+ * @param {Object}   props            Component props.
+ * @param {Object}   props.value      RichText value.
+ * @param {Function} props.onChange   RichText change handler.
+ * @param {Function} props.onFocus    Returns focus to the text.
+ * @param {Object}   props.contentRef Ref to the text being edited.
+ * @return {Element} Toolbar component.
+ */
+function DynamicDateFormatEdit( { value, onChange, onFocus, contentRef } ) {
+	const [ isOpen, setIsOpen ] = useState( false );
+
 	const insertShortcode = ( shortcode ) => {
 		const start = value.start ?? 0;
 		const inserted = insert( value, create( { text: shortcode } ) );
@@ -285,9 +402,13 @@ function DynamicDateFormatEdit( { value, onChange } ) {
 			start + shortcode.length
 		);
 
-		onChange( highlighted );
+		// Keep text typed after the shortcode out of the highlight.
+		onChange( {
+			...highlighted,
+			activeFormats: inserted.activeFormats ?? [],
+		} );
 		setIsOpen( false );
-		setQuery( '' );
+		onFocus?.();
 	};
 
 	return (
@@ -298,113 +419,15 @@ function DynamicDateFormatEdit( { value, onChange } ) {
 					'Insert Dynamic Date',
 					'dynamic-month-year-into-posts'
 				) }
-				onClick={ () => {
-					setIsOpen( ! isOpen );
-
-					if ( isOpen ) {
-						setQuery( '' );
-					}
-				} }
+				onClick={ () => setIsOpen( ! isOpen ) }
 				isActive={ isOpen }
 			/>
 			{ isOpen && (
-				<Popover
-					placement="bottom-start"
-					onClose={ () => {
-						setIsOpen( false );
-						setQuery( '' );
-					} }
-					focusOnMount="firstElement"
-					shift
-				>
-					<div
-						className="dmyip-shortcode-picker"
-						role="dialog"
-						aria-label={ __(
-							'Insert Dynamic Date',
-							'dynamic-month-year-into-posts'
-						) }
-					>
-						<div className="dmyip-shortcode-picker__controls">
-							<h2 className="dmyip-shortcode-picker__title">
-								{ __(
-									'Insert Dynamic Date',
-									'dynamic-month-year-into-posts'
-								) }
-							</h2>
-							<SearchControl
-								className="dmyip-shortcode-picker__search"
-								label={ __(
-									'Search shortcodes',
-									'dynamic-month-year-into-posts'
-								) }
-								placeholder={ __(
-									'Search by name or shortcode',
-									'dynamic-month-year-into-posts'
-								) }
-								value={ query }
-								onChange={ setQuery }
-							/>
-							<p
-								className="dmyip-shortcode-picker__results"
-								aria-live="polite"
-							>
-								{ sprintf(
-									/* translators: %d: number of matching shortcodes. */
-									_n(
-										'%d shortcode found',
-										'%d shortcodes found',
-										resultCount,
-										'dynamic-month-year-into-posts'
-									),
-									resultCount
-								) }
-							</p>
-						</div>
-						{ filteredCategories.map( ( category ) => (
-							<section
-								className="dmyip-shortcode-picker__group"
-								key={ category.label }
-							>
-								<h3 className="dmyip-shortcode-picker__heading">
-									{ category.label }
-								</h3>
-								{ category.shortcodes.map( ( item ) => (
-									<Button
-										className="dmyip-shortcode-picker__item"
-										key={ item.code }
-										variant="tertiary"
-										onClick={ () =>
-											insertShortcode( item.code )
-										}
-									>
-										<code>{ item.code }</code>
-										<span>{ item.desc }</span>
-									</Button>
-								) ) }
-							</section>
-						) ) }
-						{ resultCount === 0 && (
-							<div className="dmyip-shortcode-picker__empty">
-								<p>
-									{ __(
-										'No matching shortcodes.',
-										'dynamic-month-year-into-posts'
-									) }
-								</p>
-								<Button
-									variant="secondary"
-									onClick={ () => setQuery( '' ) }
-								>
-									{ __(
-										'Clear search',
-										'dynamic-month-year-into-posts'
-									) }
-								</Button>
-							</div>
-						) }
-					</div>
-				</Popover>
+				<ShortcodePicker
+					contentRef={ contentRef }
+					onInsert={ insertShortcode }
+					onClose={ () => setIsOpen( false ) }
+				/>
 			) }
 		</>
 	);
@@ -412,8 +435,7 @@ function DynamicDateFormatEdit( { value, onChange } ) {
 
 registerFormatType( FORMAT_TYPE, {
 	title: __( 'Dynamic Date', 'dynamic-month-year-into-posts' ),
-	tagName: 'span',
-	className: 'dmyip-shortcode',
+	...FORMAT_ELEMENT,
 	edit: DynamicDateFormatEdit,
 } );
 

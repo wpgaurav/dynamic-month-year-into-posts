@@ -29,6 +29,8 @@ All notable changes to the **Dynamic Month & Year into Posts** plugin will be do
 - Published Date and Modified Date previews ignored the custom date format.
 - Dynamic Date and Live Countdown previews applied spacing twice.
 - The shortcode highlight was missing in the iframed editor.
+- The shortcode picker opened at the page edge and cut off its results. It now opens at the text cursor, keeps its size while you search, and returns focus to the text.
+- Live Countdown printed an inline element, so it sat at the page edge in themes that center their content. It is now a paragraph, like the other date blocks.
 - Category, tag and term titles and descriptions showed the shortcode when no SEO plugin was active.
 - Live Countdown labels used the wrong plural in languages with more than two plural forms.
 - Unexpected values from other plugins could cause a fatal error in the Bricks and Rank Math integrations.
